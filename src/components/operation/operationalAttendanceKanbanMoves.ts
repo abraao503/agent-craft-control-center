@@ -59,11 +59,12 @@ const MOVE_RULES: Partial<
   "PENDING:WAITING_QUEUE": { action: "TRANSFER", requiresDialog: true },
   "PENDING:IN_PROGRESS": { action: "RESUME", requiresDialog: false },
   "PENDING:CLOSED": { action: "CLOSE", requiresDialog: true },
+  "WAITING_CUSTOMER_REPLY:CLOSED": { action: "CLOSE", requiresDialog: true },
 };
 
 const ACTION_MENUS: Record<AttendanceStatus, OperationalKanbanMoveAction[]> = {
   TRIAGE: ["ROUTE"],
-  WAITING_CUSTOMER_REPLY: [],
+  WAITING_CUSTOMER_REPLY: ["TRANSFER", "CLOSE"],
   WAITING_QUEUE: ["CLAIM", "ASSIGN", "TRANSFER"],
   IN_PROGRESS: ["ASSIGN", "TRANSFER", "UNASSIGN", "PENDING", "CLOSE"],
   PENDING: ["ASSIGN", "TRANSFER", "UNASSIGN", "RESUME", "CLOSE"],

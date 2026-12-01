@@ -234,7 +234,7 @@ export default function OperationAttendanceKanbanPage() {
     void runAttendanceAction(
       attendance,
       action,
-      getActionTargetStatus(action),
+      getActionTargetStatus(action, undefined, attendance.status),
     );
   };
 
@@ -335,7 +335,11 @@ export default function OperationAttendanceKanbanPage() {
   const submitAction = async (values: AttendanceActionFormValues) => {
     if (!activeAction) return;
 
-    const targetStatus = getActionTargetStatus(activeAction.action, values);
+    const targetStatus = getActionTargetStatus(
+      activeAction.action,
+      values,
+      activeAction.attendance.status,
+    );
     const succeeded = await runAttendanceAction(
       activeAction.attendance,
       activeAction.action,
@@ -785,7 +789,8 @@ function requiresAttendanceOptions(action: OperationalKanbanMoveAction) {
 
 function getActionTargetStatus(
   action: OperationalKanbanMoveAction,
-  values?: AttendanceActionFormValues,
+  values: AttendanceActionFormValues | undefined,
+  sourceStatus: AttendanceStatus,
 ): AttendanceStatus {
   switch (action) {
     case "ROUTE":
@@ -795,7 +800,11 @@ function getActionTargetStatus(
     case "RESUME":
       return "IN_PROGRESS";
     case "TRANSFER":
-      return values?.targetUserId ? "IN_PROGRESS" : "WAITING_QUEUE";
+      if (values?.targetUserId) return "IN_PROGRESS";
+      // Sem responsável, a API mantém o atendimento aguardando o cliente.
+      return sourceStatus === "WAITING_CUSTOMER_REPLY"
+        ? "WAITING_CUSTOMER_REPLY"
+        : "WAITING_QUEUE";
     case "PENDING":
       return "PENDING";
     case "UNASSIGN":

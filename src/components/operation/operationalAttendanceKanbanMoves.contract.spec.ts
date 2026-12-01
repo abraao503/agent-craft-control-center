@@ -54,11 +54,17 @@ const expectedMoves: Array<{
     action: "CLOSE",
     requiresDialog: true,
   },
+  {
+    from: "WAITING_CUSTOMER_REPLY",
+    to: "CLOSED",
+    action: "CLOSE",
+    requiresDialog: true,
+  },
 ];
 
 const expectedActionMenus: Record<AttendanceStatus, OperationalKanbanMoveAction[]> = {
   TRIAGE: ["ROUTE"],
-  WAITING_CUSTOMER_REPLY: [],
+  WAITING_CUSTOMER_REPLY: ["TRANSFER", "CLOSE"],
   WAITING_QUEUE: ["CLAIM", "ASSIGN", "TRANSFER"],
   IN_PROGRESS: ["ASSIGN", "TRANSFER", "UNASSIGN", "PENDING", "CLOSE"],
   PENDING: ["ASSIGN", "TRANSFER", "UNASSIGN", "RESUME", "CLOSE"],

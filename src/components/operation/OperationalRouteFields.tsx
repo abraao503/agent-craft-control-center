@@ -1109,12 +1109,13 @@ function TriageInactivityFields({
       <div className="flex items-start justify-between gap-4">
         <div className="space-y-1">
           <Label htmlFor={`${fieldId}-enabled`}>
-            Encerrar triagem por inatividade
+            Encerrar por inatividade
           </Label>
           <p className="text-xs text-muted-foreground">
-            Encerra automaticamente o atendimento em triagem quando o cliente
-            não responde à última mensagem dentro do prazo. Se ele escrever
-            depois, um novo atendimento é aberto.
+            Encerra automaticamente o atendimento em triagem ou aguardando
+            resposta do cliente quando ele não responde à última mensagem
+            dentro do prazo. Se ele escrever depois, um novo atendimento é
+            aberto.
           </p>
         </div>
         <Switch
@@ -1186,7 +1187,7 @@ function TriageInactivityFields({
                   { shouldDirty: true, shouldValidate: true },
                 )
               }
-              placeholder="Enviada ao cliente antes de encerrar. Deixe em branco para encerrar sem mensagem."
+              placeholder="Enviada ao cliente antes de encerrar a triagem. Deixe em branco para encerrar sem mensagem."
               disabled={isPending}
               aria-invalid={Boolean(messageError)}
               maxLength={2000}
