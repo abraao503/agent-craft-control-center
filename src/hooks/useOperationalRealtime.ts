@@ -290,6 +290,14 @@ export function useOperationalRealtime({
       void queryClient.invalidateQueries({
         queryKey: ["operation", "attendance-summary", workspaceId],
       });
+      void queryClient.invalidateQueries({
+        queryKey: [
+          "operation",
+          "attendance-transfer-options",
+          workspaceId,
+          ...(eventAttendanceId ? [eventAttendanceId] : []),
+        ],
+      });
 
       const isCurrentConversation =
         Boolean(targetChatId && eventChatId && eventChatId === targetChatId) ||

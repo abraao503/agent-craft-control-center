@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { listAttendanceTransferOptions } from "@/services/operation/listAttendanceTransferOptions";
+import { isForbiddenError } from "@/utils/operationalAttendanceErrors";
 
 export function useOperationalAttendanceTransferOptions(
   workspaceId?: string,
   attendanceId?: string,
   enabled = true,
 ) {
-  return useQuery({
+  const query = useQuery({
     queryKey: [
       "operation",
       "attendance-transfer-options",
@@ -24,5 +25,11 @@ export function useOperationalAttendanceTransferOptions(
       return listAttendanceTransferOptions({ workspaceId, attendanceId });
     },
     enabled: Boolean(workspaceId && attendanceId && enabled),
+    retry: (failureCount, error) => !isForbiddenError(error) && failureCount < 3,
   });
+
+  return {
+    ...query,
+    isForbidden: query.isError && isForbiddenError(query.error),
+  };
 }
