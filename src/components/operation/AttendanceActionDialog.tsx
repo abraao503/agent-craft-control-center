@@ -80,6 +80,7 @@ interface AttendanceActionDialogProps {
   transferAreas?: AttendanceOptionArea[];
   transferOptionsLoading?: boolean;
   transferOptionsError?: boolean;
+  transferOptionsForbidden?: boolean;
   onRetryTransferOptions?: () => void;
   isSubmitting: boolean;
   onOpenChange: (open: boolean) => void;
@@ -150,6 +151,7 @@ export function AttendanceActionDialog({
   transferAreas,
   transferOptionsLoading = false,
   transferOptionsError = false,
+  transferOptionsForbidden = false,
   onRetryTransferOptions,
   isSubmitting,
   onOpenChange,
@@ -290,7 +292,8 @@ export function AttendanceActionDialog({
   );
   const transferOptionsUnavailable =
     action === "TRANSFER" &&
-    (!transferAreas ||
+    (transferOptionsForbidden ||
+      !transferAreas ||
       transferOptionsLoading ||
       transferOptionsError ||
       !hasTransferDestination);
@@ -452,12 +455,14 @@ export function AttendanceActionDialog({
                 Carregando filas permitidas para este atendimento…
               </p>
             ) : null}
-            {action === "TRANSFER" && transferOptionsError ? (
+            {action === "TRANSFER" && (transferOptionsError || transferOptionsForbidden) ? (
               <div className="flex flex-col gap-2 text-sm sm:flex-row sm:items-center sm:justify-between" role="alert">
                 <p className="text-destructive">
-                  Não foi possível carregar os destinos permitidos.
+                  {transferOptionsForbidden
+                    ? "Você não tem permissão para transferir este atendimento. Somente o responsável atual, um supervisor da área ou um administrador pode transferi-lo."
+                    : "Não foi possível carregar os destinos permitidos."}
                 </p>
-                {onRetryTransferOptions ? (
+                {onRetryTransferOptions && !transferOptionsForbidden ? (
                   <Button
                     type="button"
                     size="sm"
@@ -471,6 +476,8 @@ export function AttendanceActionDialog({
               </div>
             ) : null}
             {action === "TRANSFER" &&
+            !transferOptionsError &&
+            !transferOptionsForbidden &&
             transferAreas &&
             !hasTransferDestination ? (
               <p className="text-sm text-muted-foreground">

@@ -34,6 +34,7 @@ import {
 } from "@/types/operation-attendance";
 import {
   extractOperationalErrorCode,
+  isForbiddenError,
   isStaleVersionError,
 } from "@/utils/operationalAttendanceErrors";
 
@@ -67,6 +68,14 @@ export function useOperationalAttendanceMutations(workspaceId?: string) {
     invalidateAttendanceLists();
 
     if (attendanceId) {
+      void queryClient.invalidateQueries({
+        queryKey: [
+          "operation",
+          "attendance-transfer-options",
+          resolvedWorkspaceId,
+          attendanceId,
+        ],
+      });
       void queryClient.invalidateQueries({
         queryKey: ["operation", "attendance", resolvedWorkspaceId, attendanceId],
       });
@@ -137,9 +146,21 @@ export function useOperationalAttendanceMutations(workspaceId?: string) {
       });
     }
 
-    if (isStaleVersionError(error) && resolvedWorkspaceId && attendanceId) {
+    if (
+      (isStaleVersionError(error) || isForbiddenError(error)) &&
+      resolvedWorkspaceId &&
+      attendanceId
+    ) {
       void queryClient.invalidateQueries({
         queryKey: ["operation", "attendance", resolvedWorkspaceId, attendanceId],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: [
+          "operation",
+          "attendance-transfer-options",
+          resolvedWorkspaceId,
+          attendanceId,
+        ],
       });
     }
 

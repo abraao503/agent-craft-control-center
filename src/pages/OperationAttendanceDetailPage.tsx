@@ -216,11 +216,6 @@ export default function OperationAttendanceDetailPage({
   );
   const attendanceMutations = useOperationalAttendanceMutations(workspaceId);
   const [activeAction, setActiveAction] = useState<AttendanceAction | null>(null);
-  const transferOptionsQuery = useOperationalAttendanceTransferOptions(
-    workspaceId,
-    attendanceId,
-    activeAction === "TRANSFER" && canViewAttendances && canOperateAttendances,
-  );
   const [migrationDialogOpen, setMigrationDialogOpen] = useState(false);
   const [secondaryPanelOpen, setSecondaryPanelOpen] = useState(
     getStoredSecondaryPanelOpen,
@@ -396,6 +391,18 @@ export default function OperationAttendanceDetailPage({
     workspaceId,
     attendanceId,
     canViewAttendances,
+  );
+  const transferOptionsQuery = useOperationalAttendanceTransferOptions(
+    workspaceId,
+    attendanceId,
+    canViewAttendances &&
+      canOperateAttendances &&
+      Boolean(
+        detailQuery.data &&
+          ["WAITING_QUEUE", "IN_PROGRESS", "PENDING", "WAITING_CUSTOMER_REPLY"].includes(
+            detailQuery.data.status,
+          ),
+      ),
   );
   const realtime = useOperationalRealtime({
     workspaceId,
@@ -832,7 +839,12 @@ export default function OperationAttendanceDetailPage({
   const canManageAssignments = Boolean(
     canOperateAttendances && options?.capabilities.canAssign,
   );
-  const canTransfer = Boolean(canOperateAttendances && options);
+  const canTransfer = Boolean(
+    canOperateAttendances &&
+      options &&
+      !transferOptionsQuery.isForbidden &&
+      (transferOptionsQuery.isSuccess || transferOptionsQuery.isError),
+  );
   const canMigrateChannel =
     canOperateAttendances && attendance.actionCapabilities?.canMigrateChannel === true;
 
@@ -1647,6 +1659,7 @@ export default function OperationAttendanceDetailPage({
         transferAreas={transferOptionsQuery.data}
         transferOptionsLoading={transferOptionsQuery.isFetching}
         transferOptionsError={transferOptionsQuery.isError}
+          transferOptionsForbidden={transferOptionsQuery.isForbidden}
         onRetryTransferOptions={() => void transferOptionsQuery.refetch()}
         isSubmitting={isActionPending}
         onOpenChange={(open) => !open && setActiveAction(null)}

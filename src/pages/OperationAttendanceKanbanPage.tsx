@@ -655,6 +655,7 @@ export default function OperationAttendanceKanbanPage() {
           transferAreas={transferOptionsQuery.data}
           transferOptionsLoading={transferOptionsQuery.isFetching}
           transferOptionsError={transferOptionsQuery.isError}
+          transferOptionsForbidden={transferOptionsQuery.isForbidden}
           onRetryTransferOptions={() => void transferOptionsQuery.refetch()}
           isSubmitting={isMutationPending}
           onOpenChange={(open) => {
