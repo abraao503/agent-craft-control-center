@@ -5,6 +5,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { useToast } from "@/hooks/use-toast";
 import { useOperationalApiKeyMutations, useOperationalApiKeys } from "@/hooks/useOperationalApiKeys";
 import { OperationApiDocumentation } from "@/components/operation-api-access/OperationApiDocumentation";
+import { OperationPageHeader } from "@/components/operation/OperationPageHeader";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -88,11 +89,14 @@ export default function OperationApiAccessPage() {
 
   return (
     <section className="mx-auto w-full max-w-6xl space-y-6">
-      <header>
-        <p className="text-sm font-medium uppercase tracking-wide text-primary">Operação / integrações</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">Acesso à API operacional</h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted-foreground">Crie chaves de leitura para sincronizar os atendimentos do workspace com seu sistema externo. A consulta não altera a operação.</p>
-      </header>
+      <OperationPageHeader
+        title="Acesso à API operacional"
+        description="Crie chaves de leitura para consultar atendimentos, sincronizar alterações e acessar o histórico de mensagens do workspace. Na aba Documentação, confira as rotas e os limites de consulta."
+        breadcrumb={{
+          current: "API de consulta",
+          parent: { label: "Operação", to: "/operation" },
+        }}
+      />
 
       {createdSecret && <Alert><CheckCircle2 className="h-4 w-4" /><AlertTitle>Chave criada — copie o segredo agora</AlertTitle><AlertDescription className="space-y-3"><p>Por segurança, o segredo completo só aparece nesta tela e não fica salvo na lista.</p><div className="flex items-center gap-2"><code className="min-w-0 flex-1 break-all rounded bg-muted px-3 py-2 text-sm">{createdSecret}</code><Button variant="outline" size="icon" onClick={() => void copy(createdSecret)} aria-label="Copiar segredo"><Copy className="h-4 w-4" /></Button><Button variant="ghost" size="sm" onClick={() => setCreatedSecret(null)}>Fechar</Button></div></AlertDescription></Alert>}
 

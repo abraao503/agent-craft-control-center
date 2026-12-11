@@ -490,7 +490,12 @@ const SidebarMenuContent = () => {
           icon: <Webhook className="h-5 w-5" />,
           requiredPermission: "view:operation-channels",
         },
-        // Acesso à API fica fora da navegação até o lançamento.
+        {
+          path: "/operation/api-access",
+          label: "API de consulta",
+          icon: <Database className="h-5 w-5" />,
+          requiredPermission: "manage:operation-api-access",
+        },
         {
           path: "/operation/agents",
           label: "Agentes",
