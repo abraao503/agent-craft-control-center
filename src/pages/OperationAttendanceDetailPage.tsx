@@ -59,6 +59,7 @@ import { AttendanceFollowUpsCard } from "@/components/operation/AttendanceFollow
 import { AttendanceChecklistPanel } from "@/components/operation/AttendanceChecklistPanel";
 import { AttendanceInternalNote } from "@/components/operation/AttendanceInternalNote";
 import { AttendanceMessageMedia } from "@/components/operation/AttendanceMessageMedia";
+import { getSentTemplateHeaderMedia } from "@/utils/templateHeaderMedia";
 import { AudioMessage } from "@/components/chats/media/AudioMessage";
 import { DocumentMessage } from "@/components/chats/media/DocumentMessage";
 import { MessageReactions } from "@/components/chats/MessageReactions";
@@ -2088,6 +2089,9 @@ function ConversationMessage({
   const normalizedType = message.type.toLowerCase();
   const isTemplate = normalizedType === "template";
   const hasMedia = ["image", "audio", "video", "document"].includes(normalizedType);
+  const templateMedia = isTemplate
+    ? getSentTemplateHeaderMedia(message.templateSnapshot)
+    : null;
   const hasDeliveryChecks =
     !isCustomer && deliveryChecksState !== "disabled";
   const messageStatuses = [message.dispatchStatus, message.deliveryStatus]
@@ -2119,6 +2123,19 @@ function ConversationMessage({
               attendanceId={attendanceId}
               message={message}
             />
+          ) : null}
+          {templateMedia ? (
+            <div className="mb-2">
+              <AttendanceMessageMedia
+                workspaceId={workspaceId}
+                attendanceId={attendanceId}
+                message={{
+                  ...message,
+                  type: templateMedia.type,
+                  content: templateMedia.fileName,
+                }}
+              />
+            </div>
           ) : null}
           {message.templateName ? (
             <p className="mb-1 font-medium">Template: {message.templateName}</p>

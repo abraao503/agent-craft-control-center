@@ -22,11 +22,19 @@ export const OPERATIONAL_ATTENDANCE_ERROR_MESSAGES: Record<string, string> = {
   WINDOW_CLOSED:
     "A janela de resposta está encerrada. Use um template aprovado para continuar.",
   TEMPLATE_REQUIRED: "Este atendimento exige o envio de um template aprovado.",
-  TEMPLATE_NOT_FOUND: "O template selecionado não está disponível.",
+  TEMPLATE_NOT_FOUND: "O template selecionado não está mais disponível. Escolha outro na lista atualizada.",
   TEMPLATE_NOT_SUPPORTED: "O template selecionado não é compatível com este canal.",
   TEMPLATE_INVALID: "O template selecionado não está válido para envio.",
   INVALID_TEMPLATE_BINDINGS:
     "Revise os valores preenchidos para os parâmetros do template.",
+  TEMPLATE_MEDIA_REQUIRED:
+    "O arquivo padrão deste template não está disponível. Anexe um arquivo e envie novamente.",
+  TEMPLATE_MEDIA_NOT_ALLOWED:
+    "Este template não aceita arquivo. Atualize a lista e envie sem anexo.",
+  TEMPLATE_MEDIA_INVALID:
+    "O arquivo não é válido para este template. Use JPG ou PNG para imagem e PDF para documento.",
+  TEMPLATE_MEDIA_TOO_LARGE:
+    "O arquivo excede o limite do template: 5 MB para imagem e 50 MB para documento.",
   REPLY_CONTEXT_STALE:
     "O contexto da resposta mudou. Atualize o atendimento e tente novamente.",
   OPT_IN_REQUIRED: "O contato precisa autorizar o recebimento de mensagens.",

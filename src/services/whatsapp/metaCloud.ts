@@ -1,3 +1,4 @@
+import type { TemplateHeaderMedia } from "@/types/operation-attendance";
 import { api } from "../api";
 
 export type MetaCloudPhoneNumber = {
@@ -20,6 +21,8 @@ export type MetaCloudTemplate = {
   components: unknown;
   compatible: boolean;
   incompatibilityReason: string | null;
+  /** Returned only by the operational channel catalog. */
+  headerMedia?: TemplateHeaderMedia | null;
   syncedAt: string;
 };
 

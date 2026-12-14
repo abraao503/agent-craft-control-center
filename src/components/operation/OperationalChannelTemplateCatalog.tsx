@@ -5,6 +5,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { TemplateHeaderMediaPreview } from "@/components/operation/TemplateHeaderMediaPreview";
+import { getTemplateHeaderMediaNotice } from "@/utils/templateHeaderMedia";
 
 type OperationalChannelTemplateCatalogProps = {
   workspaceId: string;
@@ -139,6 +141,10 @@ function TemplateCard({
   valid: boolean;
 }) {
   const preview = getTemplatePreview(template);
+  const headerMedia = valid ? template.headerMedia : null;
+  const headerMediaNotice = headerMedia
+    ? getTemplateHeaderMediaNotice(headerMedia)
+    : null;
 
   return (
     <div className="min-w-0 rounded-md border bg-muted/10 p-3">
@@ -154,6 +160,19 @@ function TemplateCard({
           {valid ? "Válido" : getTemplateStatusLabel(template.status)}
         </Badge>
       </div>
+      {headerMedia?.defaultMedia ? (
+        <TemplateHeaderMediaPreview
+          format={headerMedia.format}
+          url={headerMedia.defaultMedia.url}
+          fileName={headerMedia.defaultMedia.fileName}
+          className="mt-3"
+        />
+      ) : null}
+      {headerMediaNotice ? (
+        <p className="mt-3 text-xs leading-5 text-amber-700">
+          {headerMediaNotice}
+        </p>
+      ) : null}
       {preview.body ? (
         <p className="mt-3 line-clamp-3 whitespace-pre-wrap text-xs leading-5 text-muted-foreground">
           {preview.body}
@@ -178,7 +197,10 @@ function TemplateCard({
 }
 
 function isOperationalTemplateValid(template: MetaCloudTemplate) {
-  return template.status === "APPROVED" && template.compatible;
+  return (
+    template.status === "APPROVED" &&
+    (template.compatible || Boolean(template.headerMedia))
+  );
 }
 
 function getTemplateStatusLabel(status: string) {

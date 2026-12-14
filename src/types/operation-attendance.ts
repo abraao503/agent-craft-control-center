@@ -167,6 +167,24 @@ export type OperationalTemplateBinding =
     }
   | { source: "owner"; field: "name" };
 
+export type TemplateHeaderMediaFormat = "IMAGE" | "DOCUMENT";
+
+export interface TemplateHeaderMedia {
+  format: TemplateHeaderMediaFormat;
+  defaultMedia: {
+    url: string;
+    mimetype: string | null;
+    fileName: string | null;
+  } | null;
+  error:
+    | "SAMPLE_NOT_PROVIDED"
+    | "SAMPLE_UNAVAILABLE"
+    | "SAMPLE_INVALID"
+    | "SAMPLE_TOO_LARGE"
+    | "DEFAULT_MEDIA_MISSING"
+    | null;
+}
+
 export interface OperationalAttendanceTemplate {
   id: string;
   name: string;
@@ -175,6 +193,7 @@ export interface OperationalAttendanceTemplate {
   category: string | null;
   components: unknown;
   compatible: boolean;
+  headerMedia?: TemplateHeaderMedia | null;
 }
 
 export interface OperationalTemplateButton {

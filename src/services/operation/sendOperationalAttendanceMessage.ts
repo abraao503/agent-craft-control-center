@@ -39,6 +39,30 @@ export async function sendOperationalAttendanceMessage(
     return data;
   }
 
+  if (body.kind === "TEMPLATE" && file) {
+    const formData = new FormData();
+    formData.append("kind", body.kind);
+    formData.append("expectedVersion", String(body.expectedVersion));
+    formData.append("templateId", body.templateId);
+    if (body.bindings) {
+      formData.append("bindings", JSON.stringify(body.bindings));
+    }
+    formData.append("file", file);
+
+    const { data } = await api.post<SendOperationalAttendanceMessageResponse>(
+      url,
+      formData,
+      {
+        headers: {
+          "Idempotency-Key": idempotencyKey,
+          "Content-Type": "multipart/form-data",
+        },
+      },
+    );
+
+    return data;
+  }
+
   const { data } = await api.post<SendOperationalAttendanceMessageResponse>(
     url,
     body,
