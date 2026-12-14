@@ -23,7 +23,10 @@ import {
   OperationalTemplateBinding,
   SendOperationalAttendanceMessageBody,
 } from "@/types/operation-attendance";
-import { getOperationalAttendanceErrorMessage } from "@/utils/operationalAttendanceErrors";
+import {
+  extractOperationalErrorCode,
+  getOperationalAttendanceErrorMessage,
+} from "@/utils/operationalAttendanceErrors";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -33,8 +36,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { AudioRecorder } from "@/components/chats/AudioRecorder";
 import { TemplateMessage } from "@/components/chats/media/TemplateMessage";
 import { WhisperIcon } from "@/components/operation/WhisperIcon";
+import { TemplateHeaderMediaField } from "@/components/operation/TemplateHeaderMediaField";
+import { TemplateHeaderMediaPreview } from "@/components/operation/TemplateHeaderMediaPreview";
 
 const MAX_MEDIA_SIZE = 50 * 1024 * 1024;
+
+const OUTDATED_TEMPLATE_ERRORS = new Set([
+  "TEMPLATE_NOT_FOUND",
+  "TEMPLATE_INVALID",
+  "TEMPLATE_MEDIA_REQUIRED",
+  "TEMPLATE_MEDIA_NOT_ALLOWED",
+]);
 
 const composerSchema = z.object({
   text: z.string().max(10000, "A mensagem deve ter no máximo 10000 caracteres."),
@@ -304,6 +316,12 @@ export function AttendanceComposer({
   const [templateBindings, setTemplateBindings] = useState<
     Record<string, OperationalTemplateBinding>
   >({});
+  // Tied to one attendance and template, so a file can never be sent to another
+  // customer or with another template after the operator switches.
+  const [templateAttachment, setTemplateAttachment] = useState<{
+    key: string;
+    file: File;
+  } | null>(null);
   const [isRecordingAudio, setIsRecordingAudio] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const form = useForm<ComposerFormValues>({
@@ -312,6 +330,16 @@ export function AttendanceComposer({
   });
   const sendQueueRef = useRef<QueuedAttendanceSend[]>([]);
   const isProcessingSendQueueRef = useRef(false);
+  // Read when a queued send fails, after the operator may have moved on.
+  const templateDraftTouchedRef = useRef(false);
+  const composerStateRef = useRef({
+    attendanceId: attendance.id,
+    isBusy: false,
+  });
+  composerStateRef.current = {
+    attendanceId: attendance.id,
+    isBusy: isInternalNoteMode || isRecordingAudio || Boolean(selectedFile),
+  };
 
   useEffect(() => {
     if (!selectedFile?.type.startsWith("image/")) {
@@ -344,6 +372,11 @@ export function AttendanceComposer({
           queuedSend.onSuccess?.(response.message.id);
         } catch (error) {
           queuedSend.onError?.();
+          if (
+            OUTDATED_TEMPLATE_ERRORS.has(extractOperationalErrorCode(error) ?? "")
+          ) {
+            void templateCatalogQuery.refetch();
+          }
           toast({
             title: queuedSend.errorTitle,
             description: getOperationalAttendanceErrorMessage(
@@ -378,6 +411,31 @@ export function AttendanceComposer({
   const selectedTemplate = templates.find(
     (template) => template.id === selectedTemplateId,
   ) ?? templates[0];
+  const templateHeaderMedia = selectedTemplate?.headerMedia ?? null;
+  const templateAttachmentKey = `${attendance.id}:${selectedTemplate?.id ?? ""}`;
+  const templateFile =
+    templateHeaderMedia && templateAttachment?.key === templateAttachmentKey
+      ? templateAttachment.file
+      : null;
+  const [templateFileUrl, setTemplateFileUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    setTemplateAttachment((current) =>
+      current?.key === templateAttachmentKey ? current : null,
+    );
+  }, [templateAttachmentKey]);
+
+  useEffect(() => {
+    if (!templateFile) {
+      setTemplateFileUrl(null);
+      return;
+    }
+
+    const url = URL.createObjectURL(templateFile);
+    setTemplateFileUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [templateFile]);
+
   const templateSlots = useMemo(
     () => getTemplateSlots(selectedTemplate),
     [selectedTemplate],
@@ -443,6 +501,7 @@ export function AttendanceComposer({
   };
 
   const updateBinding = (slot: string, value: string) => {
+    templateDraftTouchedRef.current = true;
     setTemplateBindings((current) => {
       const previous = current[slot];
       if (value === "fixed") {
@@ -598,6 +657,19 @@ export function AttendanceComposer({
         });
         return;
       }
+      if (
+        templateHeaderMedia &&
+        !templateFile &&
+        !templateHeaderMedia.defaultMedia
+      ) {
+        toast({
+          title: "Arquivo não selecionado",
+          description: "Este template precisa de um arquivo. Anexe-o antes de enviar.",
+          variant: "destructive",
+        });
+        return;
+      }
+      file = templateFile ?? undefined;
       const bindings = Object.fromEntries(
         templateSlots.map((slot) => [slot, templateBindings[slot]]),
       );
@@ -620,6 +692,23 @@ export function AttendanceComposer({
       onTextSendStart?.(optimisticTextId, body.text);
     }
 
+    const restoreTemplateDraft = () => {
+      if (body.kind !== "TEMPLATE") return;
+
+      const current = composerStateRef.current;
+      const startedAnotherMessage =
+        templateDraftTouchedRef.current ||
+        current.isBusy ||
+        Boolean(form.getValues("text").trim());
+      if (current.attendanceId !== attendance.id || startedAnotherMessage) return;
+
+      templateDraftTouchedRef.current = true;
+      setMode("TEMPLATE");
+      setSelectedTemplateId(body.templateId);
+      setTemplateBindings(templateBindings);
+      setTemplateAttachment(templateAttachment);
+    };
+
     enqueueSend({
       idempotencyKey:
         optimisticMediaId ?? optimisticTextId ?? crypto.randomUUID(),
@@ -631,6 +720,7 @@ export function AttendanceComposer({
       onError: () => {
         if (optimisticMediaId) onMediaSendError?.(optimisticMediaId);
         if (optimisticTextId) onTextSendError?.(optimisticTextId);
+        restoreTemplateDraft();
       },
       onSuccess: (messageId) => {
         if (optimisticMediaId) {
@@ -645,6 +735,8 @@ export function AttendanceComposer({
     setSelectedFile(null);
     setSelectedTemplateId(null);
     setTemplateBindings({});
+    setTemplateAttachment(null);
+    templateDraftTouchedRef.current = false;
     if (mode !== "TEXT" && !isTemplateRequired) setMode("TEXT");
   };
 
@@ -1124,7 +1216,10 @@ export function AttendanceComposer({
                       <select
                         id="operational-template"
                         value={selectedTemplate?.id ?? ""}
-                        onChange={(event) => setSelectedTemplateId(event.target.value)}
+                        onChange={(event) => {
+                          templateDraftTouchedRef.current = true;
+                          setSelectedTemplateId(event.target.value);
+                        }}
                         disabled={mutations.createInternalNote.isPending}
                         className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                       >
@@ -1142,6 +1237,22 @@ export function AttendanceComposer({
                         tabIndex={0}
                         className="min-w-0 space-y-3 [@container(min-width:40rem)]:overflow-y-auto [@container(min-width:40rem)]:overscroll-contain [@container(min-width:40rem)]:pr-2"
                       >
+                        {templateHeaderMedia ? (
+                          <TemplateHeaderMediaField
+                            key={templateAttachmentKey}
+                            media={templateHeaderMedia}
+                            file={templateFile}
+                            onChange={(nextFile) => {
+                              templateDraftTouchedRef.current = true;
+                              setTemplateAttachment(
+                                nextFile
+                                  ? { key: templateAttachmentKey, file: nextFile }
+                                  : null,
+                              );
+                            }}
+                            disabled={mutations.createInternalNote.isPending}
+                          />
+                        ) : null}
                         {templateSlots.length ? (
                           <>
                             <p className="text-sm font-medium">Parâmetros</p>
@@ -1172,12 +1283,13 @@ export function AttendanceComposer({
                                       <Input
                                         id={`binding-value-${slot}`}
                                         value={binding.value}
-                                        onChange={(event) =>
+                                        onChange={(event) => {
+                                          templateDraftTouchedRef.current = true;
                                           setTemplateBindings((current) => ({
                                             ...current,
                                             [slot]: { source: "fixed", value: event.target.value },
-                                          }))
-                                        }
+                                          }));
+                                        }}
                                         disabled={mutations.createInternalNote.isPending}
                                         placeholder="Informe o valor"
                                       />
@@ -1206,6 +1318,19 @@ export function AttendanceComposer({
                           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                             Pré-visualização
                           </p>
+                          {templateHeaderMedia ? (
+                            <TemplateHeaderMediaPreview
+                              format={templateHeaderMedia.format}
+                              url={
+                                (templateFile ? templateFileUrl : null) ??
+                                templateHeaderMedia.defaultMedia?.url
+                              }
+                              fileName={
+                                templateFile?.name ??
+                                templateHeaderMedia.defaultMedia?.fileName
+                              }
+                            />
+                          ) : null}
                           <TemplateMessage
                             snapshot={templatePreview}
                             fallbackBody="Este template não possui conteúdo textual."

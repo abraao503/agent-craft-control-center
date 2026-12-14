@@ -17,11 +17,17 @@ function formatDeliveryCheckTime(observedAt?: string | null): string | null {
   });
 }
 
+// Meta downloads the file after accepting the message, so these arrive later.
+const META_MEDIA_ERROR_CODES = new Set(["131052", "131053"]);
+
 function buildFailureDetails(
   errorCode?: string | null,
   errorMessage?: string | null,
 ): string[] {
   return [
+    errorCode && META_MEDIA_ERROR_CODES.has(errorCode.trim())
+      ? "O WhatsApp não conseguiu baixar ou aceitar o arquivo. Confira o arquivo e envie novamente."
+      : null,
     errorCode?.trim() ? `Código: ${errorCode.trim()}` : null,
     errorMessage?.trim() || null,
   ].filter((detail): detail is string => Boolean(detail));
